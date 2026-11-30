@@ -276,7 +276,8 @@ private final class ArtworkFixture: URLProtocol, @unchecked Sendable {
         let pendingLogoutCancelled = await pendingS.value
         check(pendingLogoutCancelled, "Subsonic logout promptly cancels the pending artwork waiter")
         check(!s.isSignedIn, "Subsonic logout clears signed-in state")
-        check(s.connections.isEmpty, "Subsonic logout clears active server connections")
+        check(s.connections.count == 1 && s.activeConnectionID == nil,
+              "Subsonic logout removes only the active server and retains another saved connection")
         check(!SecureVault.values.keys.contains("subsonic.account.v1"), "Subsonic legacy single-account credential is removed")
         await waitUntil { ArtworkFixture.stops() > stoppedS }
         check(ArtworkFixture.stops() > stoppedS, "Subsonic logout reaches the held network task's stopLoading callback")
