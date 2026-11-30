@@ -253,7 +253,11 @@ private final class ArtworkFixture: URLProtocol, @unchecked Sendable {
         check(try await s.artwork(for: sp) == ArtworkFixture.png, "Subsonic playlist original")
         var stale = sa; stale.coverArtID = "stale-cover"
         await rejected({ try await s.artwork(for: stale) }, "Subsonic revision verified")
-        check(try await s.artwork(for: s.albums[1]) == nil, "absent Subsonic cover ID is not invented")
+        before = ArtworkFixture.artworkCount()
+        let absentArtwork = try await s.artworkResult(for: s.albums[1])
+        check(absentArtwork.data == nil && absentArtwork.diagnostic.issue == .missingID,
+              "absent Subsonic cover ID is honestly diagnosed without a fabricated cover")
+        check(ArtworkFixture.artworkCount() == before, "missing cover metadata never triggers an invented request")
         await s.signIn(baseURL: base.absoluteString, username: "b", password: "synthetic", navidrome: false)
         before = ArtworkFixture.artworkCount()
         await rejected({ try await s.artwork(for: sa) }, "old Subsonic account model")
