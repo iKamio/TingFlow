@@ -11,7 +11,7 @@ enum SongCommentFixture {
         return ["code": 200, "data": data]
     }
     static func comment(_ id: String) -> SongComment {
-        SongComment(id: id, nickname: "合成用户", content: "合成评论 " + id, time: nil, likes: 0, quote: nil)
+        SongComment(id: id, nickname: "合成用户", avatarURL: nil, content: "合成评论 " + id, time: nil, likes: 0, quote: nil)
     }
     static func page(_ ids: [String], more: Bool = true, cursor: String? = "1700000000000", total: Int? = nil) -> SongCommentPage {
         SongCommentPage(comments: ids.map(comment), total: total, more: more, cursor: cursor)

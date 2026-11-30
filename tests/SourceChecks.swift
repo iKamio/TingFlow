@@ -8,6 +8,12 @@ import Foundation
         for host in ["localhost", "printer.local", "127.0.0.1", "::1", "*.example.invalid", "https://host.invalid/path", "bad host.invalid"] {
             precondition((try? SourceURLPolicy.host(host)) == nil, "reject unsafe host")
         }
+        let suggested = SourceHostSuggestions.extract(from: "const a='https://api.example.invalid/v1'; let b=\"https://cdn.example.invalid:443/img\"; let c='http://bad.example.invalid';")
+        precondition(suggested == ["api.example.invalid", "cdn.example.invalid"], "static HTTPS host suggestions, no execution")
+        precondition(SourceHostSuggestions.extract(from: "https://127.0.0.1/audio https://bad.example.invalid:8443/x").isEmpty,
+                     "private and nonstandard-port hosts are not suggested")
+        precondition((try? SourceURLPolicy.hosts(suggested.joined(separator: ", ")))?.count == 2,
+                     "suggestions still require the explicit trust path")
         precondition((try? SourceURLPolicy.url("https://api.example.invalid/a", allowed: ["api.example.invalid"])) != nil, "authorized HTTPS")
         for raw in ["http://api.example.invalid/a", "https://evil.example.invalid/a", "https://api.example.invalid:8443/a", "https://u@api.example.invalid/a"] {
             precondition((try? SourceURLPolicy.url(raw, allowed: ["api.example.invalid"])) == nil, "reject unauthorized URL")

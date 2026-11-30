@@ -21,7 +21,7 @@ final class SourceImportLifecycleUITests: XCTestCase {
         XCTAssertTrue(paste.waitForExistence(timeout: 5)); paste.tap()
         let editor = app.textViews["source-paste-text"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5)); editor.tap()
-        editor.typeText("/* @name Import-Lifecycle-Only */\nthrow Error('lifecycle-import-must-not-run');")
+        editor.typeText("/* @name Import-Lifecycle-Only */\n// API: https://api.example.invalid\nthrow Error('lifecycle-import-must-not-run');")
         let submit = app.buttons["source-paste-submit"]
         XCTAssertTrue(submit.waitForExistence(timeout: 5)); submit.tap()
         XCTAssertTrue(app.alerts["音源管理"].waitForExistence(timeout: 10))
@@ -32,6 +32,10 @@ final class SourceImportLifecycleUITests: XCTestCase {
         let trust = app.buttons["审阅脚本并授权域名"].firstMatch
         XCTAssertTrue(trust.waitForExistence(timeout: 5)); trust.tap()
         XCTAssertTrue(app.navigationBars["审阅并授权"].waitForExistence(timeout: 5))
+        let hostField = app.descendants(matching: .any)["source-hosts"]
+        XCTAssertTrue(hostField.waitForExistence(timeout: 5))
+        XCTAssertTrue((hostField.value as? String)?.contains("api.example.invalid") == true,
+                      "literal HTTPS host is prefilled only as an editable suggestion")
         XCTAssertFalse(app.navigationBars["原始脚本"].exists, "trust must not simultaneously navigate the row's code link")
         let cancelTrust = app.navigationBars["审阅并授权"].buttons["取消"]
         XCTAssertTrue(cancelTrust.exists); cancelTrust.tap()

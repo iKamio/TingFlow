@@ -31,6 +31,7 @@ import Foundation
         let decoded = try SongCommentMapping.decode(raw)
         check(decoded.comments.map(\.id) == ["9007199254740993", "42"], "string ID beyond JS safe integer is exact")
         check(decoded.total == 2 && !decoded.more && decoded.comments[1].quote != nil, "total/end/quote from fixture")
+        check(decoded.comments[0].avatarURL == nil, "untrusted synthetic example.invalid avatar is rejected")
         check(decoded.comments[0].content.contains("<b>"), "mapper preserves literal text, view never interprets markup")
         let rows = [F.row("001", content: " "), F.row("1", content: "valid after invalid"), F.row(1, content: "duplicate"),
                     F.row(true), F.row(NSNumber(value: 2.0)), F.row(2.5), F.row("3.0"), F.row("-4"), F.row("5", content: NSNull()), F.row(UInt64.max)]
@@ -44,6 +45,16 @@ import Foundation
         let bounded = try SongCommentMapping.decode(F.root([row], total: 2.5))
         check(bounded.comments[0].nickname.count == 100 && bounded.comments[0].quote?.count == 2000, "nickname/quote bounds")
         check(bounded.comments[0].likes == 0 && bounded.comments[0].time == nil && bounded.total == nil, "metadata bool/float never coerced")
+        var avatarRow = F.row("6")
+        avatarRow["user"] = ["nickname": "头像用户", "avatarUrl": "https://p1.music.126.net/avatar.jpg?param=128y128"]
+        let avatar = try SongCommentMapping.decode(F.root([avatarRow])).comments[0].avatarURL
+        check(avatar?.absoluteString == "https://p1.music.126.net/avatar.jpg", "official avatar URL canonicalized through artwork policy")
+        for unsafe in ["https://example.invalid/avatar.jpg", "https://p1.music.126.net/a.jpg?token=secret"] {
+            var row = F.row("7")
+            row["user"] = ["nickname": "头像用户", "avatarUrl": unsafe]
+            check(try SongCommentMapping.decode(F.root([row])).comments[0].avatarURL == nil,
+                  "untrusted or signed avatar URL refused")
+        }
         check(try SongCommentMapping.decode(F.root([], total: nil, more: false, cursor: nil)).total == nil, "missing total stays unknown")
         check(try SongCommentMapping.decode(F.root([], total: 0, more: false)).total == 0, "server zero retained")
         rejects("malformed envelope") { _ = try SongCommentMapping.decode(["code": 200]) }

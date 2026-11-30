@@ -8,7 +8,7 @@ enum PlaybackFailure: LocalizedError {
         case .network: return "音频连接中断，请检查网络后重试。"
         case .range: return "服务器未提供有效的分段音频响应，暂不支持此音源。"
         case .format: return "仅支持渐进式音频，不支持 HLS、DASH 或此音频格式。"
-        case .redirect: return "鉴权音频不允许重定向，请配置最终 HTTPS 服务器地址。"
+        case .redirect: return "为保护服务器凭据，TingFlow 会拒绝音频重定向。请在音乐服务器设置中填写可直接响应的最终 HTTPS 根地址（可包含反向代理路径），再重新连接；不要填 /rest 或单首歌曲地址。登录成功不保证音频流不会另行跳转。"
         case .http(let code): return "音频服务返回 HTTP \(code)，请检查授权或稍后重试。"
         }
     }

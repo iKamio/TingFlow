@@ -34,6 +34,10 @@ final class PlaybackSettingsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["播放与界面"].waitForExistence(timeout: 10), "设置页面必须打开，不能因缺少依赖或渲染错误终止进程")
         XCTAssertTrue(app.staticTexts["请求方式"].exists)
         XCTAssertTrue(app.staticTexts["请求音质"].exists)
+        let matchNote = app.staticTexts["enhanced-match-routing-note"]
+        for _ in 0..<6 { if matchNote.exists && matchNote.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(matchNote.waitForExistence(timeout: 5))
+        XCTAssertTrue(matchNote.label.contains("/song/url/match"))
         capture(fromToolbar ? "23-toolbar-quality-page" : "24-library-quality-page")
         let toggle = app.switches["playback-minimize"]
         for _ in 0..<3 { if toggle.isHittable { break }; app.swipeUp() }

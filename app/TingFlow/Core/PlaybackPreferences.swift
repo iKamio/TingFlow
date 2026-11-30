@@ -14,11 +14,14 @@ import Combine
     }
     @Published var enhancedMatch: EnhancedMatchConfiguration {
         didSet {
+            enhancedMatchStatus = nil
             if let data = try? JSONEncoder().encode(enhancedMatch) {
                 UserDefaults.standard.set(data, forKey: "tingflow.playback.enhanced-match")
             }
         }
     }
+    @Published private(set) var enhancedMatchStatus: String?
+    func setEnhancedMatchStatus(_ value: String?) { enhancedMatchStatus = value }
     @Published var minimizeTabBar: Bool {
         didSet { UserDefaults.standard.set(minimizeTabBar, forKey: "tingflow.ui.minimize-tab-bar") }
     }

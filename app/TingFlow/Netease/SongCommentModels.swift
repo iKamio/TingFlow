@@ -4,6 +4,7 @@ import CoreFoundation
 struct SongComment: Identifiable, Equatable {
     let id: String
     let nickname: String
+    let avatarURL: URL?
     let content: String
     let time: Date?
     let likes: Int
@@ -91,6 +92,7 @@ enum SongCommentMapping {
             let date = milliseconds > 0 && milliseconds < 10_000_000_000_000 ? Date(timeIntervalSince1970: Double(milliseconds) / 1000) : nil
             let reply = (row["beReplied"] as? [[String: Any]])?.first
             return SongComment(id: id, nickname: text(user["nickname"], limit: 100) ?? "网易云用户",
+                               avatarURL: NeteaseMapping.artworkURL(user["avatarUrl"] as? String),
                                content: content, time: date, likes: likes, quote: text(reply?["content"], limit: 2000))
         }
         guard rows.isEmpty || !comments.isEmpty else { throw NeteaseError.response }

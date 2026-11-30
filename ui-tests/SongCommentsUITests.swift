@@ -20,6 +20,9 @@ final class SongCommentsUITests: XCTestCase {
         let hot = "合成热门评论第1页 <b>纯文本</b> https://example.invalid/"
         let latest = "合成最新评论第1页 <b>纯文本</b> https://example.invalid/"
         XCTAssertTrue(app.staticTexts[hot].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any)["song-comment-avatar-21"].label, "评论者：合成测试用户")
+        XCTAssertEqual(app.descendants(matching: .any)["song-comment-avatar-21"].value as? String, "头像已加载",
+                       "synthetic local artwork is displayed without a network request")
         XCTAssertTrue(app.staticTexts["song-comments-total"].label.contains("2"))
         XCTAssertFalse(app.staticTexts["合成热门评论第2页 <b>纯文本</b> https://example.invalid/"].exists, "must not auto-crawl page two")
         let more = app.buttons["song-comments-more"]
@@ -36,6 +39,13 @@ final class SongCommentsUITests: XCTestCase {
         XCTAssertTrue(reopen.waitForExistence(timeout: 5)); reopen.tap()
         XCTAssertTrue(app.staticTexts[hot].waitForExistence(timeout: 5), "reopened sheet starts a fresh hot context")
         XCTAssertFalse(app.staticTexts[latest].exists)
+    }
+    @MainActor func testMissingAvatarRetainsSafeInitialPlaceholder() {
+        let app = open("noavatar")
+        let avatar = app.descendants(matching: .any)["song-comment-avatar-21"]
+        XCTAssertTrue(avatar.waitForExistence(timeout: 5))
+        XCTAssertEqual(avatar.value as? String, "显示默认头像")
+        XCTAssertTrue(app.staticTexts["合成热门评论第1页 <b>纯文本</b> https://example.invalid/"].exists)
     }
     @MainActor func testEmptyIsGenuineServerZero() {
         let app = open("empty")

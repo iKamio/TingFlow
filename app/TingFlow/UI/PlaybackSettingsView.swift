@@ -26,7 +26,9 @@ struct PlaybackSettingsView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("你添加的音源") {
-                Toggle("平台无可用完整音频时尝试音源", isOn: $preferences.useSources)
+                Toggle("网易云未提供完整音频时尝试已启用音源", isOn: $preferences.useSources)
+                Text("此开关控制网易云缺少完整音频后的音源回退；酷狗本身没有内置播放地址，酷狗歌单播放仍需选择已授权且支持酷狗 musicUrl 的脚本。")
+                    .font(.footnote).foregroundStyle(.secondary)
                 Text("仅运行你已信任并启用的脚本。网易云歌单与酷狗音源登录不是同一授权；没有酷狗账号不代表所有来源都失败，也不代表网易云会员能获得其它平台版权。")
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("未导入音源时，只播放平台实际提供的音频。跨平台匹配失败会明确提示，不用相似歌名替换你的歌曲。")
@@ -62,6 +64,13 @@ struct PlaybackSettingsView: View {
                     }
                 )).accessibilityIdentifier("enhanced-match-enabled")
                 if let matchMessage { Text(matchMessage).font(.footnote).foregroundStyle(.secondary) }
+                Text("此应用调用服务的 /song/url/match 做歌名 ID 跨源匹配；它不同于服务端 /song/url/v1 的 ENABLE_GENERAL_UNBLOCK。设置地址只检查格式，不证明部署可用。")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("enhanced-match-routing-note")
+                if let status = preferences.enhancedMatchStatus {
+                    Text(status).font(.footnote).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("enhanced-match-status")
+                }
                 Text("平台无音频或仅有试听时自动尝试备用来源。内置服务的“自动选择”最多依次尝试两个模块，失败后短暂冷却。手动音源仍保持你的选择。仅发送歌曲 ID，不发送网易云 Cookie；可用性取决于服务音源，请使用你有权播放的内容。")
                     .font(.footnote).foregroundStyle(.secondary)
             }

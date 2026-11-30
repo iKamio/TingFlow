@@ -15,6 +15,7 @@ private enum SourceManagerModal: Identifiable {
     @StateObject private var importSession: SourceImportSession
     @State private var modal: SourceManagerModal?
     @State private var hostText = ""
+    @State private var hostSuggestions: [String] = []
     private var stage: SourceImportStage {
         get { importSession.stage }
         nonmutating set { importSession.stage = newValue }
@@ -114,8 +115,20 @@ private enum SourceManagerModal: Identifiable {
         guard importSession.beginPresentation(route.id) else { return }
         modal = route
     }
+    private func beginTrust(_ source: UserSource) {
+        guard !isReading, !importSession.presentationLocked,
+              importSession.beginPresentation("trust-\(source.id)") else { return }
+        if source.isTrusted {
+            hostSuggestions = source.allowedHosts
+        } else {
+            let script = try? store.scriptText(source.id)
+            hostSuggestions = script.map { SourceHostSuggestions.extract(from: $0) } ?? []
+        }
+        hostText = hostSuggestions.joined(separator: ", ")
+        modal = .trust(source)
+    }
     private func cancelRead() { importSession.cancelRead() }
-    private func modalDismissed() { hostText = ""; importSession.modalDismissed() }
+    private func modalDismissed() { hostText = ""; hostSuggestions = []; importSession.modalDismissed() }
     private func trustView(_ source: UserSource) -> some View {
         NavigationStack {
             Form {
@@ -131,6 +144,12 @@ private enum SourceManagerModal: Identifiable {
                     TextField("api.example.com, cdn.example.com", text: $hostText, axis: .vertical)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .accessibilityIdentifier("source-hosts")
+                    if !source.isTrusted && !hostSuggestions.isEmpty {
+                        Text("已从脚本文本静态发现以下 HTTPS 域名建议；尚未授权，也不会执行脚本。请审阅后确认，可自行增删。动态拼接的域名可能无法自动发现。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Text(hostSuggestions.joined(separator: ", "))
+                            .font(.caption.monospaced()).textSelection(.enabled)
+                    }
                     Text("只输入主机名，不带协议、路径、通配符或端口。应用阻止 HTTP、所有重定向和 Cookie。域名应对应你信任的音源源代码。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
@@ -182,10 +201,8 @@ private enum SourceManagerModal: Identifiable {
             NavigationLink("查看原始脚本（不执行）") { codeView(source) }
                 .font(.caption)
             if source.isTrusted {
-                Button("重新审阅与修改域名") {
-                    guard !isReading, !importSession.presentationLocked else { return }
-                    presentModal(.trust(source)); hostText = source.allowedHosts.joined(separator: ", ")
-                }.font(.caption).disabled(isReading || importSession.presentationLocked)
+                Button("重新审阅与修改域名") { beginTrust(source) }
+                    .font(.caption).disabled(isReading || importSession.presentationLocked)
                 Text("授权域名：\(source.allowedHosts.joined(separator: ", "))")
                     .font(.caption2.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 Text(source.capabilities.isEmpty ? "平台/音质声明尚未验证" : source.capabilities.sorted(by: { $0.key < $1.key }).map { key, value in
@@ -198,10 +215,8 @@ private enum SourceManagerModal: Identifiable {
                     Button("删除", role: .destructive) { store.delete(source.id) }
                 }.font(.caption)
             } else {
-                Button("审阅脚本并授权域名") {
-                    guard !isReading, !importSession.presentationLocked else { return }
-                    presentModal(.trust(source)); hostText = ""
-                }.font(.subheadline.weight(.semibold)).disabled(isReading || importSession.presentationLocked)
+                Button("审阅脚本并授权域名") { beginTrust(source) }
+                    .font(.subheadline.weight(.semibold)).disabled(isReading || importSession.presentationLocked)
                 Button("删除此隔离文件", role: .destructive) { store.delete(source.id) }
                     .font(.caption)
             }

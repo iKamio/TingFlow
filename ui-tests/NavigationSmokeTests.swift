@@ -50,6 +50,8 @@ final class NavigationSmokeTests: XCTestCase {
         capture("05-server-types")
         navidrome.tap()
         XCTAssertTrue(app.navigationBars["Navidrome 账户"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["navidrome-final-url-guidance"].exists,
+                      "configuration distinguishes a server ping from a redirect-free audio stream")
         capture("06-navidrome-connect")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let update = app.staticTexts["检查更新"]

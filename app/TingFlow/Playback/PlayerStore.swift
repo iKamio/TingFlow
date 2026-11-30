@@ -703,7 +703,25 @@ final class PlayerStore: ObservableObject {
         observeActivePlayer()
     }
     private func fail(_ error: PlaybackFailure) {
-        retire(); errorMessage = error.localizedDescription; publishMetadata()
+        let source = currentResource?.sourceLabel ?? ""
+        let platform = current?.platform
+        let message: String
+        if source.hasPrefix("api-enhanced · ") {
+            switch error {
+            case .redirect:
+                message = "api-enhanced 返回的音频地址仍发生重定向；为保护请求安全未自动跟随。请在你的 API 部署中为该来源配置可直接访问、支持 HTTPS Range 的代理地址（proxyUrl），并在播放设置确认当前 API 根地址。"
+            case .range:
+                message = "api-enhanced 音频未满足播放器的 HTTP Range 分段要求；请让部署服务返回支持 Range 的 HTTPS 音频代理，或尝试其他已授权来源。"
+            default: message = error.localizedDescription
+            }
+        } else if platform == .subsonic && isRedirect(error) {
+            message = "Navidrome 音频流发生重定向。TingFlow 为保护服务器凭据不会自动跟随；请确认服务器根地址和反向代理能直接响应 HTTPS /rest/stream.view。"
+        } else { message = error.localizedDescription }
+        retire(); errorMessage = message; publishMetadata()
+    }
+    private func isRedirect(_ error: PlaybackFailure) -> Bool {
+        if case .redirect = error { return true }
+        return false
     }
     private func audioEvent(type: UInt?, options: UInt, route: UInt?) {
         if type == AVAudioSession.InterruptionType.began.rawValue {

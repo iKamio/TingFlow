@@ -23,6 +23,9 @@ expect(order == PlaybackPolicy.order(ids: ids, start: 2, shuffle: true), "stable
 expect(PlaybackPolicy.order(ids: [], start: -1, shuffle: true).isEmpty, "empty queue")
 expect(PlaybackPolicy.finite(.infinity) == 0 && PlaybackPolicy.finite(.nan) == 0, "finite times")
 expect(PlaybackPolicy.metadata("https://example.invalid/?token=secret") == "—", "URL not metadata")
+let redirectHelp = PlaybackFailure.redirect.localizedDescription
+expect(redirectHelp.contains("最终 HTTPS 根地址") && redirectHelp.contains("反向代理路径"), "redirect help explains secure final server root")
+expect(!redirectHelp.contains("Location") && !redirectHelp.contains("token="), "redirect help never reveals response target or credentials")
 try PlaybackPolicy.validateURL(URL(string: "https://example.invalid/audio")!)
 for url in ["http://example.invalid/a.mp3", "https://u:p@example.invalid/audio", "https://example.invalid/a.m3u8", "file:///tmp/a.mp3"] {
     expect(rejected { try PlaybackPolicy.validateURL(URL(string: url)!) }, "unsafe source rejected")

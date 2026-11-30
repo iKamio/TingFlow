@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Present in a sheet: SongCommentsView(song: song).environmentObject(netease).
 /// Pass the actual current Song; never search by title or substitute a recommendation ID.
@@ -31,6 +32,8 @@ import SwiftUI
                     Picker("评论排序", selection: $sort) {
                         ForEach(CommentSort.allCases) { value in Text(value.title).tag(value) }
                     }.pickerStyle(.segmented).accessibilityIdentifier("song-comments-sort")
+                    Text("仅供浏览；不支持发布、点赞或回复。")
+                        .font(.caption).foregroundStyle(.secondary)
                     ForEach(model.comments) { comment in
                         SongCommentRow(comment: comment)
                     }
@@ -95,16 +98,49 @@ import SwiftUI
     }
 }
 
+private struct CommentAvatarView: View {
+    let nickname: String
+    let url: URL?
+    @State private var image: UIImage?
+    @State private var loadedURL: URL?
+    private var initial: String {
+        nickname.trimmingCharacters(in: .whitespacesAndNewlines).first.map(String.init) ?? "网"
+    }
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color.pink.opacity(0.09))
+            Text(initial)
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.pink)
+            if loadedURL == url, let image {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(width: 36, height: 36).clipShape(Circle())
+            }
+        }
+        .frame(width: 36, height: 36)
+        .accessibilityValue(url != nil && loadedURL == url ? "头像已加载" : "显示默认头像")
+        .task(id: url) {
+            image = nil; loadedURL = nil
+            guard let url, ArtworkLoader.isAllowed(url) else { return }
+            #if DEBUG
+            if let fixture = UIPolishFixture.image(url) { image = fixture; loadedURL = url; return }
+            #endif
+            if let data = try? await ArtworkLoader.shared.data(url), !Task.isCancelled,
+                  let decoded = ArtworkLoader.thumbnail(data), !Task.isCancelled else { return }
+            image = decoded; loadedURL = url
+        }
+    }
+}
+
 private struct SongCommentRow: View {
     let comment: SongComment
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 10) {
-                Text(String(comment.nickname.prefix(1)))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.pink)
+                CommentAvatarView(nickname: comment.nickname, url: comment.avatarURL)
                     .frame(width: 36, height: 36)
-                    .background(Color.pink.opacity(0.09), in: Circle())
-                    .accessibilityHidden(true)
+                    .accessibilityLabel("评论者：\(comment.nickname)")
+                    .accessibilityIdentifier("song-comment-avatar-\(comment.id)")
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: comment.nickname).font(.subheadline.weight(.semibold)).lineLimit(2)
                     if let time = comment.time {
@@ -151,7 +187,9 @@ private struct SongCommentRow: View {
             if scenario == "error" && attempts == 1 { throw NeteaseError.network }
             if scenario == "empty" { return SongCommentPage(comments: [], total: 0, more: false, cursor: nil) }
             let suffix = sort == .hot ? "热门" : "最新"
-            let row = SongComment(id: "\(sort.rawValue)\(page)", nickname: "合成测试用户", content: "合成\(suffix)评论第\(page)页 <b>纯文本</b> https://example.invalid/",
+            let row = SongComment(id: "\(sort.rawValue)\(page)", nickname: "合成测试用户",
+                                  avatarURL: scenario == "noavatar" ? nil : UIPolishFixture.url("a"),
+                                  content: "合成\(suffix)评论第\(page)页 <b>纯文本</b> https://example.invalid/",
                                   time: nil, likes: 0, quote: nil)
             return SongCommentPage(comments: [row], total: 2, more: page == 1, cursor: page == 1 ? "1700000000000" : nil)
         }

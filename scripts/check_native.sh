@@ -46,7 +46,7 @@ xcrun swiftc -swift-version 5 "${CORE[@]}" "${EMBY[@]}" tests/EmbyPagingFixture.
 "$TMP/emby-playback-checks"
 xcrun swiftc -swift-version 5 app/TingFlow/Netease/NeteaseQRWindow.swift app/TingFlow/Emby/EmbyPlaybackDiagnostic.swift tests/QRPlaybackChecks.swift -o "$TMP/qr-playback-checks"
 "$TMP/qr-playback-checks"
-xcrun swiftc -swift-version 5 "${CORE[@]}" app/TingFlow/Sources/SourceModels.swift tests/SourceChecks.swift -o "$TMP/source-checks"
+xcrun swiftc -swift-version 5 "${CORE[@]}" app/TingFlow/Sources/SourceModels.swift app/TingFlow/Sources/SourceHostSuggestions.swift tests/SourceChecks.swift -o "$TMP/source-checks"
 "$TMP/source-checks"
 xcrun swiftc -swift-version 5 "${CORE[@]}" "${SOURCES[@]}" tests/SourceRuntimeChecks.swift -o "$TMP/source-runtime-checks"
 "$TMP/source-runtime-checks" app/TingFlow/Sources/SourceBootstrap.js

@@ -112,8 +112,18 @@ private final class EnhancedMatchFixture: URLProtocol {
             } catch {}
         }
         check(sourceCalls == 0 && matchCalls == 0, "security and cancellation failures never trigger third-party requests")
-        let fallback = try await NeteasePlaybackResolver.resolve(native: { throw NeteaseError.unavailable }, prefersUserSource: false, userSource: source, match: match)
+        var matchStatus: String?
+        do {
+            _ = try await NeteasePlaybackResolver.resolve(native: { throw NeteaseError.playbackVerification(-460) },
+                prefersUserSource: false, userSource: source, match: match, onStatus: { matchStatus = $0 })
+            preconditionFailure("verification denial must not match")
+        } catch {}
+        check(matchCalls == 0 && matchStatus?.contains("未尝试备用匹配") == true,
+              "status explains that -460 safely does not trigger fallback")
+        let fallback = try await NeteasePlaybackResolver.resolve(native: { throw NeteaseError.unavailable }, prefersUserSource: false, userSource: source, match: match, onStatus: { matchStatus = $0 })
         check(fallback.url == matched.url && sourceCalls == 1 && matchCalls == 1, "no-content tries enabled scripts before matching")
+        check(matchStatus?.contains("/song/url/match") == true && matchStatus?.contains("Cookie") == true,
+              "fallback status identifies route and credential isolation")
         do {
             _ = try await NeteasePlaybackResolver.resolve(native: native, prefersUserSource: true, userSource: source, match: match)
             preconditionFailure("manual selection silently changed")

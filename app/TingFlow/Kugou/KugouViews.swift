@@ -53,6 +53,7 @@ import UIKit
 @MainActor struct KugouPlaylistsView: View {
     @ObservedObject var store: KugouStore
     @ObservedObject var library: LibraryStore
+    @EnvironmentObject private var sources: SourceStore
     let onPlay: ([Song], Int) -> Void
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
@@ -66,6 +67,17 @@ import UIKit
                 if store.isSignedIn { Button("刷新酷狗歌单") { Task { await store.refresh() } }.disabled(store.isLoading) }
                 if store.isLoading { ProgressView("正在完整读取歌单…") }
                 if let message = store.errorMessage { Text(message).font(.footnote).foregroundStyle(.secondary) }
+            }
+            Section("酷狗播放") {
+                if sources.selectedSources.isEmpty {
+                    Text("登录同步歌单不提供歌曲流地址。请导入并显式信任支持酷狗 musicUrl 的播放音源。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Text("当前解析选择：\(sources.selectionLabel)。音源声明不等于实际编码或可播放权限；失败原因可在音源选择页查看。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    NavigationLink("选择酷狗播放音源") { SourceSelectionView(store: sources) }
+                }
+                NavigationLink("管理 / 导入酷狗播放音源") { SourceManagerView(store: sources) }
             }
             if store.isSignedIn {
                 playlistSection("我创建的", lists: store.createdPlaylists)
@@ -99,6 +111,7 @@ typealias KugouLibraryView = KugouPlaylistsView
 @MainActor struct KugouPlaylistView: View {
     @ObservedObject var store: KugouStore
     @ObservedObject var library: LibraryStore
+    @EnvironmentObject private var sources: SourceStore
     let playlist: KugouPlaylist
     let onPlay: ([Song], Int) -> Void
     @State private var songs: [Song] = []
@@ -116,6 +129,9 @@ typealias KugouLibraryView = KugouPlaylistsView
             Section {
                 Text("酷狗云端只读。菜单中的收藏和歌单操作仅影响本机。")
                     .font(.footnote).foregroundStyle(.secondary)
+                Text("播放解析音源：\(sources.selectionLabel)")
+                    .font(.footnote).foregroundStyle(.secondary)
+                NavigationLink("选择酷狗播放音源") { SourceSelectionView(store: sources) }
                 if loading { ProgressView("正在读取全部歌曲…") }
                 if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
                 Button("重新读取") { reload = UUID() }.disabled(loading)

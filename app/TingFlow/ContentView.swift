@@ -31,6 +31,7 @@ struct ContentView: View {
             .environmentObject(netease)
             .environmentObject(subsonic)
             .environmentObject(kugou)
+            .environmentObject(sources)
             .tint(Color(red: 0.98, green: 0.18, blue: 0.33))
             .fullScreenCover(isPresented: $showPlayer) {
                 NowPlayingView(player: player, library: library, netease: netease)
@@ -43,6 +44,7 @@ struct ContentView: View {
                     AccountSettingsView(emby: emby, netease: netease, sources: sources, preferences: preferences)
                         .environmentObject(subsonic)
             .environmentObject(kugou)
+            .environmentObject(sources)
                         .environmentObject(preferences)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { showAccounts = false } } }
                 }
@@ -98,9 +100,14 @@ struct ContentView: View {
                         return try await NeteasePlaybackResolver.resolve(
                             native: { try await netease.playback(for: song, quality: quality, mode: preferences?.playbackMode ?? .nativeV1) },
                             prefersUserSource: useSources && sources != nil && sources?.selection != .automatic,
-                            userSource: userSource, match: match)
+                            userSource: userSource, match: match,
+                            onStatus: { [weak preferences] message in preferences?.setEnhancedMatchStatus(message) })
                     case .kugou:
-                        guard useSources, let sources, sources.hasEnabledSources else { throw MusicError.unsupported("请在账号与设置导入并启用支持酷狗的音源。无需把网易云账号交给音源。") }
+                        // KuGou login supplies the read-only library, not a stream URL. Keep
+                        // source playback available even when the NetEase fallback toggle is off.
+                        guard let sources, sources.hasEnabledSources else {
+                            throw MusicError.unsupported("酷狗歌单已同步，但尚无启用的酷狗播放音源。请导入并信任声明 kg.musicUrl 的脚本，或在音源选择中选定已授权来源。")
+                        }
                         if let scope = song.accountScope {
                             guard kugou?.accountScope == scope else { throw MusicError.unsupported("酷狗账号已更改，请重新选择歌单。") }
                         }
@@ -144,6 +151,9 @@ struct ContentView: View {
             .alert("无法播放", isPresented: Binding(get: { playbackNotice != nil }, set: { if !$0 { playbackNotice = nil } })) {
                 if player.current?.platform == .netease {
                     Button("播放设置与诊断") { playbackNotice = nil; showPlaybackSettings = true }
+                }
+                if player.current?.platform == .subsonic || player.current?.platform == .emby {
+                    Button("音乐服务器设置") { playbackNotice = nil; showAccounts = true }
                 }
                 Button("知道了", role: .cancel) { playbackNotice = nil }
             } message: { Text(playbackNotice ?? "") }
