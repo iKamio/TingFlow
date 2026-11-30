@@ -480,6 +480,10 @@ private final class DiagnosticProtocol: URLProtocol, @unchecked Sendable {
         let old = await failure { try await store.artworkResult(for: png) }
         check(old.stage == .validation && old.issue == .invalidContext && old.httpStatus == nil && old.apiCode == nil && F.count(F.cover) == beforeNew + 1, "old account model is rejected without transport or leaked observations")
         await other.signOut(); await store.signOut()
-        check(SecureVault.values.isEmpty, "synthetic vault cleared on logout")
+        let savedConnections = SecureVault.values["subsonic.connections.v2"]
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        let records = savedConnections?["records"] as? [[String: Any]]
+        check(SecureVault.values.keys.allSatisfy { $0 == "subsonic.connections.v2" } && records?.isEmpty == true,
+              "logout removes all credentials while retaining only an empty connection-list container")
     }
 }
