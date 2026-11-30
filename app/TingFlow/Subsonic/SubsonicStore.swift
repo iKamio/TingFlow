@@ -307,7 +307,7 @@ final class SubsonicStore: ObservableObject {
             local.issue = auth == nil ? .signedOut : .invalidContext
             throw ServerArtworkDiagnosticFailure(diagnostic: local)
         }
-        guard let artworkID = revision ?? (playlist ? nil : id) else {
+        guard let artworkID = revision else {
             local.issue = .missingID
             return ServerArtworkResult(data: nil, diagnostic: local)
         }
