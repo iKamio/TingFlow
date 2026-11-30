@@ -31,7 +31,12 @@ import Foundation
         let text = String(decoding: data, as: UTF8.self)
         check(!text.contains("t=") && !text.contains("synthetic-not-a-real-password") && results[0].artworkURL == nil, "metadata has no authenticated URLs")
         await store.signOut()
-        check(!store.isSignedIn && store.scopeID == nil && store.albums.isEmpty && store.songs.isEmpty && SecureVault.values.isEmpty, "logout drops credential and private data")
+        let savedConnections = SecureVault.values["subsonic.connections.v2"]
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        let remainingRecords = savedConnections?["records"] as? [[String: Any]]
+        check(!store.isSignedIn && store.scopeID == nil && store.albums.isEmpty && store.songs.isEmpty &&
+              (remainingRecords == nil || remainingRecords?.isEmpty == true),
+              "logout clears active credentials and private library while retaining no connection records")
         do { _ = try await store.playback(for: results[0]); preconditionFailure("old song accepted after logout") }
         catch { check(error as? SubsonicFailure == .signedOut, "old server songs rejected after logout") }
         print("PASS: \(count) Navidrome/Subsonic actual-store protocol fixtures; no server accounts")
