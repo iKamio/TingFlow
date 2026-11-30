@@ -125,8 +125,9 @@ private struct CommentAvatarView: View {
             #if DEBUG
             if let fixture = UIPolishFixture.image(url) { image = fixture; loadedURL = url; return }
             #endif
-            if let data = try? await ArtworkLoader.shared.data(url), !Task.isCancelled,
-                  let decoded = ArtworkLoader.thumbnail(data), !Task.isCancelled else { return }
+            guard let data = try? await ArtworkLoader.shared.data(url) else { return }
+            guard !Task.isCancelled, let decoded = ArtworkLoader.thumbnail(data) else { return }
+            guard !Task.isCancelled else { return }
             image = decoded; loadedURL = url
         }
     }
