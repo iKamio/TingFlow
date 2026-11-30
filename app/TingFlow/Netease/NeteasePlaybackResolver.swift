@@ -81,7 +81,7 @@ enum NeteasePlaybackResolver {
             onStatus?("正在请求配置的 /song/url/match；不会发送网易云 Cookie。")
             do {
                 let result = try await match()
-                onStatus?("匹配服务已返回 HTTPS 音频地址；实际播放仍需由播放器验证。")
+                onStatus?("匹配服务 /song/url/match 已返回 HTTPS 音频地址；请求未发送网易云 Cookie，实际播放仍需由播放器验证。")
                 return result
             } catch {
                 try checkSourceTermination(error)
@@ -94,10 +94,9 @@ enum NeteasePlaybackResolver {
     }
 
     private static func safeSummary(_ error: Error) -> String {
-        if let value = error as? EnhancedMatchFailure { return value.localizedDescription ?? "匹配服务错误" }
-        if let value = error as? NeteaseError { return value.localizedDescription ?? "网易云请求失败" }
-        if let value = error as? SourceFailure { return value.localizedDescription ?? "自定义音源失败" }
-        if let value = error as? MusicError { return value.localizedDescription ?? "播放失败" }
+        if error is EnhancedMatchFailure || error is NeteaseError || error is SourceFailure || error is MusicError {
+            return error.localizedDescription
+        }
         return "请求未完成；未记录服务端原文或地址。"
     }
 
