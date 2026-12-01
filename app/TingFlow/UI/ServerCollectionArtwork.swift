@@ -230,14 +230,14 @@ private enum ServerArtworkPhase: Equatable {
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier(accessibilityID + ".retry")
                 }
-                if diagnostic != nil {
-                    Button { showsDiagnostic = true } label: {
-                        Label("封面诊断", systemImage: "info.circle")
-                            .font(.caption).frame(minWidth: 44, minHeight: 44)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier(accessibilityID + ".diagnostic")
+            }
+            if showsStatus && diagnostic != nil {
+                Button { showsDiagnostic = true } label: {
+                    Label("封面诊断", systemImage: "info.circle")
+                        .font(.caption).frame(minWidth: 44, minHeight: 44)
                 }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier(accessibilityID + ".diagnostic")
             }
         }
         .frame(width: size)

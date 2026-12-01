@@ -32,7 +32,7 @@ final class SourceImportLifecycleUITests: XCTestCase {
         let trust = app.buttons["审阅脚本并授权域名"].firstMatch
         XCTAssertTrue(trust.waitForExistence(timeout: 5)); trust.tap()
         XCTAssertTrue(app.navigationBars["审阅并授权"].waitForExistence(timeout: 5))
-        let hostField = app.textFields["source-hosts"]
+        let hostField = app.textViews["source-hosts"]
         for _ in 0..<4 {
             if hostField.exists && hostField.isHittable { break }
             app.swipeUp()

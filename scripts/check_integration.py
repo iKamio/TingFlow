@@ -92,15 +92,20 @@ player_errors = player
 require('source.hasPrefix("api-enhanced · ")' in player_errors and
         '支持 HTTPS Range 的代理地址' in player_errors and 'currentResource?.sourceLabel' in player_errors,
         'api-enhanced redirect/range failures point to safe service-side proxy settings')
+selection_view = text('app/TingFlow/Sources/SourceSelectionView.swift')
+require('改用自动音源并重试此曲' in selection_view and
+        'store.selection = .automatic' in selection_view and
+        'source-auto-fallback-replay' in selection_view,
+        'a failed manual parser can be explicitly retried across trusted enabled sources')
 nowplaying = text('app/TingFlow/UI/NowPlayingView.swift')
 require('选择播放音源 / 查看失败原因' in nowplaying and
         'player-source-failure-details' in nowplaying and
         'SourceSelectionView(store: sources)' in nowplaying,
         'selected-source playback errors have an in-player route to exact per-source attempts')
 artwork_ui = text('app/TingFlow/UI/ServerCollectionArtwork.swift')
-require('if diagnostic != nil' in artwork_ui and
+require('if showsStatus && diagnostic != nil' in artwork_ui and
         'accessibilityID + ".diagnostic"' in artwork_ui,
-        'detail cover diagnostics remain directly accessible; rows have no diagnosis action')
+        'detail cover diagnostics remain accessible after a successful retry; rows have no diagnosis action')
 comment_models = text('app/TingFlow/Netease/SongCommentModels.swift')
 comment_view = text('app/TingFlow/Netease/SongCommentsView.swift')
 require('avatarURL: NeteaseMapping.artworkURL(user["avatarUrl"] as? String)' in comment_models and

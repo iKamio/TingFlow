@@ -27,6 +27,15 @@ struct SourceSelectionView: View {
             }
             if !store.attempts.isEmpty {
                 Section("最近一次解析 · 不含地址或令牌") {
+                    if let replay {
+                        Button("改用自动音源并重试此曲") {
+                            store.selection = .automatic
+                            dismiss()
+                            replay()
+                        }
+                        .disabled(store.isBusy)
+                        .accessibilityIdentifier("source-auto-fallback-replay")
+                    }
                     ForEach(store.attempts) { attempt in
                         VStack(alignment: .leading, spacing: 5) {
                             HStack { Text(attempt.name).font(.headline); Spacer(); Text(attempt.platform.title).font(.caption) }
