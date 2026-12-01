@@ -76,6 +76,7 @@ struct NowPlayingView: View {
     @ObservedObject var player: PlayerStore
     @ObservedObject var library: LibraryStore
     @ObservedObject var netease: NeteaseStore
+    @ObservedObject var sources: SourceStore
     private enum Panel { case artwork, lyrics, queue }
     @State private var panel = Panel.artwork
     @State private var lyrics: [LyricLine] = []
@@ -87,6 +88,7 @@ struct NowPlayingView: View {
     @State private var scrub: Double = 0
     @State private var scrubbing = false
     @State private var showSongComments = false
+    @State private var showSourceSelection = false
     var body: some View {
         GeometryReader { geometry in
             Group {
@@ -109,6 +111,14 @@ struct NowPlayingView: View {
         .sheet(isPresented: $showSongComments) {
             if let song = player.current, song.platform == .netease {
                 SongCommentsView(song: song).environmentObject(netease)
+            }
+        }
+        .sheet(isPresented: $showSourceSelection) {
+            NavigationStack {
+                SourceSelectionView(store: sources) {
+                    guard let song = player.current, let index = player.queue.firstIndex(where: { $0.id == song.id }) else { return }
+                    player.play(player.queue, at: index)
+                }
             }
         }
     }
@@ -146,6 +156,8 @@ struct NowPlayingView: View {
                     if let song = player.current {
                         Button(library.isFavorite(song) ? "取消本机收藏" : "仅收藏到本机") { library.toggleFavorite(song) }
                     }
+                    Button("选择播放音源 / 查看失败原因") { showSourceSelection = true }
+                        .accessibilityIdentifier("player-source-selection")
                     Picker("请求音质（下一首生效）", selection: $preferences.quality) {
                         ForEach(AudioQuality.allCases) { Text($0.title).tag($0) }
                     }
@@ -268,7 +280,16 @@ struct NowPlayingView: View {
                 Spacer()
                 panelButton(.queue, symbol: "list.bullet", label: "待播列表")
             }.padding(.horizontal, 12)
-            if let error = player.errorMessage { Text(error).font(.caption).foregroundStyle(.red).lineLimit(2) }
+            if let error = player.errorMessage {
+                VStack(spacing: 6) {
+                    Text(error).font(.caption).foregroundStyle(.red).lineLimit(3)
+                    if !sources.attempts.isEmpty {
+                        Button("查看本次音源失败原因") { showSourceSelection = true }
+                            .font(.caption.weight(.semibold))
+                            .accessibilityIdentifier("player-source-failure-details")
+                    }
+                }.frame(maxWidth: .infinity)
+            }
         }
     }
     private func panelButton(_ value: Panel, symbol: String, label: String) -> some View {

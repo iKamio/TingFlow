@@ -49,8 +49,9 @@ final class NavigationSmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Subsonic 兼容服务器"].exists)
         capture("05-server-types")
         navidrome.tap()
-        XCTAssertTrue(app.navigationBars["Navidrome 账户"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["navidrome-final-url-guidance"].exists,
+        XCTAssertTrue(app.navigationBars["音乐服管理"].waitForExistence(timeout: 8))
+        let guidance = app.descendants(matching: .any)["navidrome-final-url-guidance"]
+        XCTAssertTrue(guidance.waitForExistence(timeout: 5),
                       "configuration distinguishes a server ping from a redirect-free audio stream")
         capture("06-navidrome-connect")
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -160,6 +161,25 @@ final class NavigationSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["player-queue"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["收起播放器"].isHittable)
         capture("19-fixture-background-fullscreen-preserved")
+    }
+    @MainActor func testPlayerMenuOpensParserSelectionAndAttempts() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-TingFlowPolishFixture"]
+        app.launch()
+        let opener = app.buttons["展开播放器"]
+        XCTAssertTrue(opener.waitForExistence(timeout: 15)); opener.tap()
+        XCTAssertTrue(app.buttons["player-queue"].waitForExistence(timeout: 8))
+        let options = app.buttons["播放选项"]
+        XCTAssertTrue(options.waitForExistence(timeout: 5)); options.tap()
+        let source = app.buttons["选择播放音源 / 查看失败原因"]
+        XCTAssertTrue(source.waitForExistence(timeout: 5)); source.tap()
+        XCTAssertTrue(app.navigationBars["选择播放音源"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["播放解析音源"].exists)
+        XCTAssertTrue(app.buttons["管理、导入与授权音源"].exists)
+        capture("20-fixture-player-source-selection")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["player-queue"].waitForExistence(timeout: 6))
     }
     @MainActor private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

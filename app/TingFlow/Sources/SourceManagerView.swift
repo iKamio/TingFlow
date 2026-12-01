@@ -147,8 +147,10 @@ private enum SourceManagerModal: Identifiable {
                     if !source.isTrusted && !hostSuggestions.isEmpty {
                         Text("已从脚本文本静态发现以下 HTTPS 域名建议；尚未授权，也不会执行脚本。请审阅后确认，可自行增删。动态拼接的域名可能无法自动发现。")
                             .font(.footnote).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("source-host-suggestions-note")
                         Text(hostSuggestions.joined(separator: ", "))
                             .font(.caption.monospaced()).textSelection(.enabled)
+                            .accessibilityIdentifier("source-host-suggestions-values")
                     }
                     Text("只输入主机名，不带协议、路径、通配符或端口。应用阻止 HTTP、所有重定向和 Cookie。域名应对应你信任的音源源代码。")
                         .font(.footnote).foregroundStyle(.secondary)

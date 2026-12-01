@@ -32,11 +32,17 @@ final class SourceImportLifecycleUITests: XCTestCase {
         let trust = app.buttons["审阅脚本并授权域名"].firstMatch
         XCTAssertTrue(trust.waitForExistence(timeout: 5)); trust.tap()
         XCTAssertTrue(app.navigationBars["审阅并授权"].waitForExistence(timeout: 5))
-        let hostField = app.descendants(matching: .any)["source-hosts"]
-        XCTAssertTrue(hostField.waitForExistence(timeout: 5))
-        XCTAssertTrue((hostField.value as? String)?.contains("api.example.invalid") == true,
-                      "literal HTTPS host is prefilled only as an editable suggestion")
-        XCTAssertFalse(app.navigationBars["原始脚本"].exists, "trust must not simultaneously navigate the row's code link")
+        let hostField = app.textFields["source-hosts"]
+        for _ in 0..<4 {
+            if hostField.exists && hostField.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(hostField.waitForExistence(timeout: 8))
+        let suggestionNote = app.staticTexts["source-host-suggestions-note"]
+        XCTAssertTrue(suggestionNote.exists, "host extraction is explicitly described as static and untrusted")
+        XCTAssertTrue(suggestionNote.label.contains("尚未授权"))
+        XCTAssertTrue(app.staticTexts["source-host-suggestions-values"].label.contains("api.example.invalid"))
+        XCTAssertFalse(app.staticTexts["原始脚本"].exists, "trust must not simultaneously navigate the row's code link")
         let cancelTrust = app.navigationBars["审阅并授权"].buttons["取消"]
         XCTAssertTrue(cancelTrust.exists); cancelTrust.tap()
         XCTAssertTrue(app.navigationBars["自定义音源"].waitForExistence(timeout: 8))

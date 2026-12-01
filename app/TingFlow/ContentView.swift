@@ -34,7 +34,7 @@ struct ContentView: View {
             .environmentObject(sources)
             .tint(Color(red: 0.98, green: 0.18, blue: 0.33))
             .fullScreenCover(isPresented: $showPlayer) {
-                NowPlayingView(player: player, library: library, netease: netease)
+                NowPlayingView(player: player, library: library, netease: netease, sources: sources)
                     .environmentObject(preferences)
                     .modifier(PlayerSheetTransition(namespace: playerTransition, enabled: !reduceMotion))
                     .preferredColorScheme(.dark)

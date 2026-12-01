@@ -101,6 +101,7 @@ import UIKit
 private struct CommentAvatarView: View {
     let nickname: String
     let url: URL?
+    let identifier: String
     @State private var image: UIImage?
     @State private var loadedURL: URL?
     private var initial: String {
@@ -118,6 +119,9 @@ private struct CommentAvatarView: View {
             }
         }
         .frame(width: 36, height: 36)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("评论者：\(nickname)")
+        .accessibilityIdentifier(identifier)
         .accessibilityValue(url != nil && loadedURL == url ? "头像已加载" : "显示默认头像")
         .task(id: url) {
             image = nil; loadedURL = nil
@@ -138,10 +142,9 @@ private struct SongCommentRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 10) {
-                CommentAvatarView(nickname: comment.nickname, url: comment.avatarURL)
+                CommentAvatarView(nickname: comment.nickname, url: comment.avatarURL,
+                                  identifier: "song-comment-avatar-\(comment.id)")
                     .frame(width: 36, height: 36)
-                    .accessibilityLabel("评论者：\(comment.nickname)")
-                    .accessibilityIdentifier("song-comment-avatar-\(comment.id)")
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: comment.nickname).font(.subheadline.weight(.semibold)).lineLimit(2)
                     if let time = comment.time {
